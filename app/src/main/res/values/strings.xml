@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">AndroidApp1</string>
+    <string name="app_title">Tim Hortons Run</string>
+    <string name="timer_label">Time: %1$ds</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_pause">Pause</string>
+    <string name="timer_reset">Reset</string>
+    <string name="active_orders_header">Active Run Orders:</string>
+    <string name="empty_orders">No active custom orders yet.</string>
+    <string name="items_in_cart">Items in Cart: %1$d</string>
+    <string name="cart_total">Total: $%1$.2f</string>
+    <string name="btn_add_order">Add Custom Order</string>
+    <string name="order_submitted">✔ Order Submitted</string>
+</resources>
