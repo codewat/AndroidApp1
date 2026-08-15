@@ -25,21 +25,29 @@ import com.raywenderlich.androidapp1.views.CartView
 import com.raywenderlich.androidapp1.views.OrderRow
 import com.raywenderlich.androidapp1.views.TimerSection
 
-// Theme Colors
+// ==========================================
+// 1. GLOBAL THEME PALETTE DEFINITIONS
+// ==========================================
+// Primary brand colors adhering to the coffee run visual theme
 val BrandBrown = Color(0xFFA57C58)
 val BrandBrownLight = Color(0xFFF9F5F0)
 val StartGreen = Color(0xFF4CAF50)
 val ResetBlue = Color(0xFF2196F3)
 
+// ==========================================
+// 2. ENTRY POINT ACTIVITY
+// ==========================================
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Initializes the Jetpack Compose view tree hierarchy
         setContent {
             MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
+                    // Launches the primary application composable container
                     CoffeeRunApp()
                 }
             }
@@ -47,39 +55,65 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// ==========================================
+// 3. MAIN COMPOSABLE SCREEN CONTAINER
+// ==========================================
 @Composable
 fun CoffeeRunApp() {
-    // 1. Completely Empty Initial States
+    // -------------------------------------------------------------------------
+    // STATE MANAGEMENT: Reactive state holders tracking persistent runtime data
+    // -------------------------------------------------------------------------
+    // Active orders list tracking team coffee selections
     val orders = remember { mutableStateListOf<CoffeeOrder>() }
+
+    // Active cart items state list for checkout calculations
     val cartItems = remember { mutableStateListOf<CartItem>() }
 
+    // Boolean toggle controlling screen navigation between Main Dashboard and CartView
     var showCartScreen by remember { mutableStateOf(false) }
+
+    // Boolean toggle controlling the visibility of the Add Custom Order dialog
     var showAddDialog by remember { mutableStateOf(false) }
 
+    // Computed properties dynamically deriving total metrics from the cart list
     val totalCartCount = cartItems.sumOf { it.quantity }
     val totalCartPrice = cartItems.sumOf { it.quantity * it.unitPrice }
 
+    // -------------------------------------------------------------------------
+    // CONDITIONAL SCREEN NAVIGATION DISPATCHER
+    // -------------------------------------------------------------------------
     if (showCartScreen) {
+        // Navigates to the Cart Screen view hierarchy
         CartView(
             cartItems = cartItems,
             orders = orders,
             onDismiss = { showCartScreen = false }
         )
     } else {
+        // Renders the Primary Main Dashboard Interface
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(bottom = if (cartItems.isNotEmpty()) 140.dp else 80.dp)
             ) {
-                // Top Custom Toolbar
+                // -------------------------------------------------------------
+                // SECTION: TOP CUSTOM TOOLBAR
+                // -------------------------------------------------------------
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(BrandBrown)
                         .padding(horizontal = 16.dp, vertical = 14.dp)
                 ) {
-                    Text(text = "🏃🏽", fontSize = 24.sp, modifier = Modifier.align(Alignment.CenterStart))
+                    // Leading Action / Runner Icon
+                    Text(
+                        text = "🏃🏽",
+                        fontSize = 24.sp,
+                        modifier = Modifier.align(Alignment.CenterStart)
+                    )
+
+                    // Centered App Title bound to strings.xml resource
                     Text(
                         text = stringResource(R.string.app_title),
                         color = Color.White,
@@ -87,16 +121,19 @@ fun CoffeeRunApp() {
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.align(Alignment.Center)
                     )
+
+                    // Trailing Cart Action Button with dynamic numeric badge indicator
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.25f))
-                            .clickable { showCartScreen = true }
+                            .clickable { showCartScreen = true } // Navigates to Cart
                             .padding(horizontal = 8.dp, vertical = 6.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(text = "🛒", fontSize = 16.sp)
+                            // Dynamic badge renderer: displays count when items exist
                             if (totalCartCount > 0) {
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Box(
@@ -118,10 +155,15 @@ fun CoffeeRunApp() {
                     }
                 }
 
-                // Interactive Timer Component
+                // -------------------------------------------------------------
+                // SECTION: INTERACTIVE TIMER MODULE
+                // -------------------------------------------------------------
                 TimerSection()
 
-                // Active Orders Section Header
+                // -------------------------------------------------------------
+                // SECTION: ACTIVE RUN ORDERS LIST
+                // -------------------------------------------------------------
+                // Orders Section Header Text
                 Text(
                     text = stringResource(R.string.active_orders_header),
                     fontSize = 14.sp,
@@ -130,7 +172,7 @@ fun CoffeeRunApp() {
                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp)
                 )
 
-                // Active Orders List Container
+                // Outer Card container wrapping the dynamic order collection
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -140,6 +182,7 @@ fun CoffeeRunApp() {
                     colors = CardDefaults.cardColors(containerColor = Color.White),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
+                    // Empty state fallback display
                     if (orders.isEmpty()) {
                         Box(
                             modifier = Modifier
@@ -155,6 +198,7 @@ fun CoffeeRunApp() {
                             )
                         }
                     } else {
+                        // Efficient scrolling list rendering active orders via OrderRow composable
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(12.dp),
@@ -168,7 +212,9 @@ fun CoffeeRunApp() {
                 }
             }
 
-            // Floating Bottom Overlay
+            // -----------------------------------------------------------------
+            // SECTION: FLOATING BOTTOM ACTION OVERLAYS
+            // -----------------------------------------------------------------
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -176,13 +222,14 @@ fun CoffeeRunApp() {
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // Mini Cart Summary Floating Bar (Visible when cart items > 0)
                 if (cartItems.isNotEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color(0xFF1E1E1E))
-                            .clickable { showCartScreen = true }
+                            .clickable { showCartScreen = true } // Navigates directly to CartView
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -204,9 +251,9 @@ fun CoffeeRunApp() {
                     }
                 }
 
-                // Add Custom Order Button
+                // Add Custom Order Floating Action Button
                 Button(
-                    onClick = { showAddDialog = true },
+                    onClick = { showAddDialog = true }, // Opens input dialog modal
                     colors = ButtonDefaults.buttonColors(containerColor = BrandBrown),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
@@ -226,10 +273,11 @@ fun CoffeeRunApp() {
         }
     }
 
-    // ==========================================
-    // ADD CUSTOM ORDER POPUP DIALOG
-    // ==========================================
+    // -------------------------------------------------------------------------
+    // SECTION: ADD CUSTOM ORDER INTERACTIVE MODAL DIALOG
+    // -------------------------------------------------------------------------
     if (showAddDialog) {
+        // Local form state inputs
         var nameInput by remember { mutableStateOf("") }
         var drinkInput by remember { mutableStateOf("") }
         var sizeInput by remember { mutableStateOf("") }
@@ -276,6 +324,7 @@ fun CoffeeRunApp() {
                         val newId = orders.size + 1
                         val displayName = if (nameInput.isNotBlank()) nameInput else "Team Member $newId"
 
+                        // Appends order record to active orders state
                         orders.add(
                             CoffeeOrder(
                                 id = newId,
@@ -286,6 +335,7 @@ fun CoffeeRunApp() {
                                 isSubmitted = false
                             )
                         )
+                        // Synchronizes item addition into the cart state collection
                         cartItems.add(
                             CartItem(
                                 name = "$sizeInput $drinkInput",
@@ -293,7 +343,7 @@ fun CoffeeRunApp() {
                                 unitPrice = 2.50
                             )
                         )
-                        showAddDialog = false
+                        showAddDialog = false // Closes dialog
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandBrown)
                 ) {

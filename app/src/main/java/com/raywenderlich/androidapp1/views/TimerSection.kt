@@ -17,22 +17,47 @@ import androidx.compose.ui.unit.sp
 import com.raywenderlich.androidapp1.R
 import kotlinx.coroutines.delay
 
+// ==========================================
+// THEME COLOR DEFINITIONS
+// ==========================================
+// Isolated theme palette fallback values for the timer UI component
 val BrandBrownLight = Color(0xFFF9F5F0)
 val StartGreen = Color(0xFF4CAF50)
 val ResetBlue = Color(0xFF2196F3)
 
+// ==========================================
+// TIMER SECTION COMPOSABLE
+// ==========================================
+/**
+ * TimerSection provides an interactive digital stopwatch module.
+ * It manages an asynchronous coroutine loop to track elapsed seconds
+ * during an active coffee run.
+ */
 @Composable
 fun TimerSection() {
+    // -------------------------------------------------------------------------
+    // REACTIVE STATE HOLDERS
+    // -------------------------------------------------------------------------
+    // Tracks total elapsed time in seconds
     var seconds by remember { mutableIntStateOf(0) }
+
+    // Controls the running status of the coroutine ticker loop
     var isRunning by remember { mutableStateOf(false) }
 
+    // -------------------------------------------------------------------------
+    // ASYNCHRONOUS COROUTINE EFFECT
+    // -------------------------------------------------------------------------
+    // Launches a lifecycle-aware coroutine whenever `isRunning` toggles state
     LaunchedEffect(isRunning) {
         while (isRunning) {
-            delay(1000L)
+            delay(1000L) // Non-blocking 1-second delay tick
             seconds++
         }
     }
 
+    // -------------------------------------------------------------------------
+    // TIMER UI CONTAINER LAYOUT
+    // -------------------------------------------------------------------------
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -40,14 +65,19 @@ fun TimerSection() {
             .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Digital Timer Formatted Display
         Text(
             text = stringResource(R.string.timer_label, seconds),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             color = Color.DarkGray
         )
+
         Spacer(modifier = Modifier.height(8.dp))
+
+        // Timer Control Action Buttons (Start / Pause / Reset)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Start / Pause Toggle Button
             Button(
                 onClick = { isRunning = !isRunning },
                 colors = ButtonDefaults.buttonColors(
@@ -63,6 +93,7 @@ fun TimerSection() {
                 )
             }
 
+            // Reset Timer Button (Stops ticker and zeroes elapsed seconds)
             Button(
                 onClick = {
                     isRunning = false

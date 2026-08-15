@@ -18,18 +18,36 @@ import com.raywenderlich.androidapp1.CartItem
 import com.raywenderlich.androidapp1.CoffeeOrder
 import com.raywenderlich.androidapp1.StartGreen
 
+// ==========================================
+// CART VIEW COMPOSABLE
+// ==========================================
+/**
+ * CartView manages the checkout flow, item quantity adjustments,
+ * order verification alerts, and batch state persistence.
+ */
 @Composable
 fun CartView(
     cartItems: MutableList<CartItem>,
     orders: MutableList<CoffeeOrder>,
     onDismiss: () -> Unit
 ) {
+    // -------------------------------------------------------------------------
+    // ALERT STATE CONTROLLERS: Two-stage confirmation dialog flags
+    // -------------------------------------------------------------------------
+    // Stage 1: Confirmation checkpoint alert flag
     var showConfirmationAlert by remember { mutableStateOf(false) }
+
+    // Stage 2: Final submission success feedback alert flag
     var showSuccessAlert by remember { mutableStateOf(false) }
 
+    // Computes aggregate cart total price dynamically based on unit price and quantity
     val cartTotal = cartItems.sumOf { it.unitPrice * it.quantity }
 
+    // -------------------------------------------------------------------------
+    // ROOT SCAFFOLD STRUCTURE
+    // -------------------------------------------------------------------------
     Scaffold(
+        // TOP NAVIGATION BAR
         topBar = {
             Row(
                 modifier = Modifier
@@ -38,6 +56,7 @@ fun CartView(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Navigation Dismiss / Back Action Button
                 TextButton(onClick = onDismiss) {
                     Text("← Back", color = Color.White, fontWeight = FontWeight.Bold)
                 }
@@ -51,6 +70,7 @@ fun CartView(
                 Spacer(modifier = Modifier.weight(1.3f))
             }
         },
+        // BOTTOM CHECKOUT ACTIONS BAR
         bottomBar = {
             Surface(
                 shadowElevation = 8.dp,
@@ -62,6 +82,7 @@ fun CartView(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // Total pricing calculation display row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -80,9 +101,10 @@ fun CartView(
                         )
                     }
 
+                    // Confirm and Checkout Trigger Button
                     Button(
-                        onClick = { showConfirmationAlert = true },
-                        enabled = cartItems.isNotEmpty(),
+                        onClick = { showConfirmationAlert = true }, // Triggers confirmation dialog
+                        enabled = cartItems.isNotEmpty(),           // Contextually disables when empty
                         colors = ButtonDefaults.buttonColors(
                             containerColor = BrandBrown,
                             disabledContainerColor = Color.Gray
@@ -103,11 +125,15 @@ fun CartView(
             }
         }
     ) { paddingValues ->
+        // ---------------------------------------------------------------------
+        // MAIN CART CONTENT BODY
+        // ---------------------------------------------------------------------
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            // EMPTY STATE FALLBACK VIEW
             if (cartItems.isEmpty()) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -123,6 +149,7 @@ fun CartView(
                     )
                 }
             } else {
+                // ACTIVE CART ITEMS LIST
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(16.dp),
@@ -131,7 +158,9 @@ fun CartView(
                     items(cartItems) { item ->
                         Card(
                             shape = RoundedCornerShape(10.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                            ),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -140,6 +169,7 @@ fun CartView(
                                     .padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                // Item Name and Computed Line-Item Price
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -157,6 +187,7 @@ fun CartView(
                                     )
                                 }
 
+                                // Interactive Stepper Controls & Delete Action
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically
@@ -168,6 +199,7 @@ fun CartView(
                                     )
                                     Spacer(modifier = Modifier.weight(1f))
 
+                                    // Stepper: Decrement Quantity Button (Bounded between 1..10)
                                     OutlinedButton(
                                         onClick = {
                                             val index = cartItems.indexOf(item)
@@ -184,6 +216,7 @@ fun CartView(
 
                                     Spacer(modifier = Modifier.width(8.dp))
 
+                                    // Stepper: Increment Quantity Button (Bounded between 1..10)
                                     OutlinedButton(
                                         onClick = {
                                             val index = cartItems.indexOf(item)
@@ -200,6 +233,7 @@ fun CartView(
 
                                     Spacer(modifier = Modifier.width(12.dp))
 
+                                    // Remove Line Item Action Button
                                     IconButton(
                                         onClick = { cartItems.remove(item) },
                                         modifier = Modifier.size(32.dp)
@@ -215,6 +249,9 @@ fun CartView(
         }
     }
 
+    // -------------------------------------------------------------------------
+    // STAGE 1: CONFIRMATION PROMPT ALERT
+    // -------------------------------------------------------------------------
     if (showConfirmationAlert) {
         AlertDialog(
             onDismissRequest = { showConfirmationAlert = false },
@@ -224,7 +261,7 @@ fun CartView(
                 Button(
                     onClick = {
                         showConfirmationAlert = false
-                        showSuccessAlert = true
+                        showSuccessAlert = true // Transitions seamlessly to Stage 2 alert
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = BrandBrown)
                 ) {
@@ -239,6 +276,9 @@ fun CartView(
         )
     }
 
+    // -------------------------------------------------------------------------
+    // STAGE 2: SUBMISSION PERSISTENCE & SUCCESS ALERT
+    // -------------------------------------------------------------------------
     if (showSuccessAlert) {
         AlertDialog(
             onDismissRequest = { },
@@ -248,10 +288,16 @@ fun CartView(
                 Button(
                     onClick = {
                         showSuccessAlert = false
+
+                        // 1. Locks all active run orders as submitted (isSubmitted = true)
                         for (i in orders.indices) {
                             orders[i] = orders[i].copy(isSubmitted = true)
                         }
+
+                        // 2. Wipes active cart state collection clean
                         cartItems.clear()
+
+                        // 3. Navigates back to the main dashboard screen
                         onDismiss()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = StartGreen)
